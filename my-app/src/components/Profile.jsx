@@ -1,6 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProfile, updateProfile } from '../api';
 import { patchStoredUser } from '../session';
+import { initials } from '../lib/format';
+
+const formatDateTime = (value) => {
+  if (!value) return '—';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '—';
+
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+};
 
 // Профиль текущего пользователя (доступен только после аутентификации):
 // — GET /profile с состояниями «загрузка / ошибка» и кнопкой «Повторить»;
@@ -78,13 +95,13 @@ export default function Profile({ onProfileUpdate, onUnauthorized }) {
       setForm({ email: data.email, password: '' });
       patchStoredUser(data); // обновляем копию пользователя в localStorage
       onProfileUpdate?.(data);
-      showNotice('success', '✅ Данные сохранены в БД.');
+      showNotice('success', 'Данные сохранены в БД.');
     } catch (err) {
       if (err.status === 401) {
         onUnauthorized?.();
         return;
       }
-      showNotice('error', `❌ Не удалось сохранить изменения: ${err.message}`);
+      showNotice('error', `Не удалось сохранить изменения: ${err.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -97,20 +114,27 @@ export default function Profile({ onProfileUpdate, onUnauthorized }) {
 
   // ---------- Состояния загрузки / ошибки ----------
   if (isLoading) {
-    return <p className="empty-state">⏳ Загрузка профиля с сервера…</p>;
+    return (
+      <div className="page-stack">
+        <div className="panel profile-loading" role="status">
+          <span className="skeleton" style={{ width: 180, height: 12 }} />
+          <span className="muted-loader">Загрузка профиля с сервера…</span>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
     return (
       <div className="error-panel" role="alert">
-        <strong>⚠️ Не удалось загрузить профиль</strong>
+        <strong>Не удалось загрузить профиль</strong>
         <span>{error}</span>
         <button
           type="button"
           className="btn btn-primary"
           onClick={() => setRetryToken((t) => t + 1)}
         >
-          ↻ Повторить
+          Повторить
         </button>
       </div>
     );
@@ -120,71 +144,129 @@ export default function Profile({ onProfileUpdate, onUnauthorized }) {
 
   // ---------- Отрисовка профиля и формы ----------
   return (
-    <div className="profile-app">
+    <div className="page-stack">
       {notice && (
-        <div className={`toast toast-${notice.type}`} role="status">
+        <div className={`toast toast-${notice.type} toast--inline`} role="status">
           {notice.text}
         </div>
       )}
 
-      <section className="profile-card">
-        <header className="profile-header">
-          <h1>👤 Мой профиль</h1>
-          <span className={`badge ${profile.role === 'admin' ? 'badge-ok' : 'badge-wait'}`}>
-            {profile.role === 'admin' ? 'админ' : 'пользователь'}
-          </span>
-        </header>
+      <div className="profile-grid">
+        <section className="panel profile-card">
+          <header className="profile-header">
+            <span className="avatar avatar-lg" aria-hidden="true">
+              {initials(profile.email)}
+            </span>
+            <div className="profile-header-copy">
+              <p className="eyebrow">Учётная запись</p>
+              <h1>Мой профиль</h1>
+              <p className="profile-email">{profile.email}</p>
+            </div>
+            <span className={`badge ${profile.role === 'admin' ? 'badge-good' : 'badge-neutral'}`}>
+              {profile.role === 'admin' ? 'админ' : 'пользователь'}
+            </span>
+          </header>
 
-        <div className="profile-meta">
-          <span className="badge">ID: {profile.id}</span>
-          <span className="badge">
-            Регистрация: {new Date(profile.createdAt).toLocaleDateString('ru-RU')}
-          </span>
-          <span className="badge">
-            Изменено: {new Date(profile.updatedAt).toLocaleString('ru-RU')}
-          </span>
+          <dl className="profile-facts">
+            <div>
+              <dt>Идентификатор</dt>
+              <dd>#{profile.id}</dd>
+            </div>
+            <div>
+              <dt>Роль</dt>
+              <dd>{profile.role === 'admin' ? 'Администратор' : 'Сотрудник'}</dd>
+            </div>
+            <div>
+              <dt>Создана</dt>
+              <dd>{formatDateTime(profile.createdAt)}</dd>
+            </div>
+            <div>
+              <dt>Изменена</dt>
+              <dd>{formatDateTime(profile.updatedAt)}</dd>
+            </div>
+          </dl>
+
+          <p className="profile-hint">
+            Роль назначается администратором и не редактируется из личного кабинета.
+            Пароль меняется только по вашему действию.
+          </p>
+        </section>
+
+        <form className="panel profile-form" onSubmit={handleSubmit}>
+          <div className="panel-header">
+            <div>
+              <h2 className="panel-title">Личные данные</h2>
+              <p className="panel-subtitle">Изменения сохраняются в базе данных</p>
+            </div>
+          </div>
+
+          <div className="form-stack">
+            <label className="field-group">
+              <span className="field-label">Email</span>
+              <input
+                type="email"
+                name="email"
+                placeholder="Email *"
+                value={form.email}
+                onChange={handleChange}
+                required
+              />
+            </label>
+
+            <label className="field-group">
+              <span className="field-label">Новый пароль</span>
+              <input
+                type="password"
+                name="password"
+                placeholder="Новый пароль (необязательно, ≥ 6 символов)"
+                value={form.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+              />
+              <span className="field-note">
+                Оставьте пустым, чтобы сохранить текущий пароль.
+              </span>
+            </label>
+          </div>
+
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary" disabled={isSaving}>
+              {isSaving ? 'Сохранение…' : 'Сохранить'}
+            </button>
+            {form.password && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setForm((prev) => ({ ...prev, password: '' }))}
+              >
+                Не менять пароль
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+
+      <section className="panel profile-notes">
+        <div className="profile-note">
+          <span className="profile-note-index">01</span>
+          <h2>Права доступа</h2>
+          <p>
+            {profile.role === 'admin'
+              ? 'Администратор управляет сотрудниками и отделами, видит дашборд и аналитику.'
+              : 'Сотрудник видит свой профиль и общий рабочий чат.'}
+          </p>
+        </div>
+        <div className="profile-note">
+          <span className="profile-note-index">02</span>
+          <h2>Смена пароля</h2>
+          <p>Новый пароль применяется сразу после сохранения. Минимум — 6 символов.</p>
+        </div>
+        <div className="profile-note">
+          <span className="profile-note-index">03</span>
+          <h2>Сессия</h2>
+          <p>Вход действителен до нажатия «Выйти» или истечения срока токена.</p>
         </div>
       </section>
-
-      <form className="employee-form" onSubmit={handleSubmit}>
-        <h2>✏️ Изменить данные (сохранение в БД)</h2>
-        <div className="form-grid">
-          <input
-            type="email"
-            name="email"
-            placeholder="Email *"
-            value={form.email}
-            onChange={handleChange}
-            required
-          />
-          <input
-            type="password"
-            name="password"
-            placeholder="Новый пароль (необязательно, ≥ 6 символов)"
-            value={form.password}
-            onChange={handleChange}
-            autoComplete="new-password"
-          />
-        </div>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={isSaving}>
-            {isSaving ? '⏳ Сохранение…' : '💾 Сохранить'}
-          </button>
-          {form.password && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setForm((prev) => ({ ...prev, password: '' }))}
-            >
-              ✖ Не менять пароль
-            </button>
-          )}
-        </div>
-        <p className="profile-hint">
-          Пароль остаётся прежним, если поле пустое. Роль отредактировать нельзя
-          (назначается администратором, ЛР №3 RBAC).
-        </p>
-      </form>
     </div>
   );
 }

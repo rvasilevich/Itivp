@@ -1,45 +1,136 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AuthPage from './components/AuthPage';
-import EmployeeList from './components/EmployeeList';
 import Profile from './components/Profile';
 import ChatRoom from './components/ChatRoom';
+import ProtectedRoute from './components/ProtectedRoute';
+import Sidebar from './components/layout/Sidebar';
+import { ToastProvider } from './components/ui/Toast';
+import DashboardPage from './pages/DashboardPage';
+import DepartmentsPage from './pages/DepartmentsPage';
+import DepartmentPage from './pages/DepartmentPage';
+import EmployeesPage from './pages/EmployeesPage';
 import { fetchProfile } from './api';
 import { clearSession, getStoredUser, getToken } from './session';
+import { homePathFor, isAdmin } from './lib/permissions';
 
-// Корень приложения: первая страница — вход/регистрация (AuthPage).
-// При наличии JWT проверяем токен (GET /profile) и открываем функционал по роли:
-// admin — вкладки «Сотрудники» (полный CRUD, функционал не меняется) и «Профиль»;
-// user  — только свой профиль с редактированием данных (сохранение в БД).
-// Вкладка «Чат» (Socket.IO, ЛР №7) доступна всем авторизованным пользователям.
-export default function App() {
+const PAGE_META = {
+  '/': ['Дашборд', 'Сводка по эффективности и динамике оценок'],
+  '/employees': ['Сотрудники', 'Штат, должности и результаты последней оценки'],
+  '/departments': ['Отделы', 'Структура подразделений и средний KPI'],
+  '/profile': ['Профиль', 'Учётная запись и параметры доступа'],
+  '/chat': ['Чат', 'Рабочие каналы и обмен сообщениями'],
+};
+
+function metaFor(pathname) {
+  if (pathname.startsWith('/departments/')) {
+    return ['Отдел', 'Сотрудники и показатели подразделения'];
+  }
+
+  return PAGE_META[pathname] ?? ['KPI 360', ''];
+}
+
+function todayLabel() {
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+}
+
+function AuthCheck() {
+  return (
+    <div className="auth-shell auth-shell--boot">
+      <div className="boot-panel" role="status">
+        <span className="boot-mark">КПЭ</span>
+        <p>Проверка авторизации…</p>
+      </div>
+    </div>
+  );
+}
+
+function AppShell({ user, onLogout, onProfileUpdate }) {
+  const location = useLocation();
+  const [title, subtitle] = metaFor(location.pathname);
+  const admin = isAdmin(user);
+
+  useEffect(() => {
+    document.title = `${title} · KPI 360`;
+  }, [title]);
+
+  const guard = (element) => (
+    <ProtectedRoute user={user}>{element}</ProtectedRoute>
+  );
+
+  return (
+    <div className="app-shell">
+      <Sidebar user={user} onLogout={onLogout} />
+
+      <div className="content">
+        <header className="topbar">
+          <div className="topbar-heading">
+            <p className="eyebrow">KPI · 360°</p>
+            <h1 className="topbar-title">{title}</h1>
+            {subtitle && <p className="topbar-subtitle">{subtitle}</p>}
+          </div>
+
+          <div className="topbar-actions">
+            <span className="topbar-date" title="Текущая дата">
+              {todayLabel()}
+            </span>
+            <span className={`topbar-user${admin ? ' is-admin' : ''}`}>
+              {admin ? 'админ' : 'пользователь'} · {user.email}
+            </span>
+          </div>
+        </header>
+
+        <main className="page-body">
+          <Routes>
+            <Route path="/" element={guard(<DashboardPage />)} />
+            <Route path="/employees" element={guard(<EmployeesPage />)} />
+            <Route path="/departments" element={guard(<DepartmentsPage />)} />
+            <Route path="/departments/:departmentName" element={guard(<DepartmentPage />)} />
+            <Route
+              path="/profile"
+              element={
+                <Profile
+                  onProfileUpdate={onProfileUpdate}
+                  onUnauthorized={onLogout}
+                />
+              }
+            />
+            <Route path="/chat" element={<ChatRoom />} />
+            <Route path="*" element={<Navigate to={homePathFor(user)} replace />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function AppRoot() {
   const [user, setUser] = useState(null);
   const [isChecking, setIsChecking] = useState(() => Boolean(getToken()));
-  const [activeTab, setActiveTab] = useState('employees');
 
-  // Проверка токена при монтировании (GET /profile с отменой при размонтировании)
   useEffect(() => {
     if (!getToken()) return undefined;
 
     const controller = new AbortController();
+
     (async () => {
       try {
         const { data } = await fetchProfile({ signal: controller.signal });
         if (controller.signal.aborted) return;
         setUser(data);
-        setActiveTab(data.role === 'admin' ? 'employees' : 'profile');
       } catch (err) {
         if (err?.isCanceled || controller.signal.aborted) return;
+
         if (err.status === 401) {
-          clearSession(); // просроченный/недействительный токен → экран входа
+          clearSession();
         } else {
-          // Нет связи с сервером — берём сохранённого пользователя (фолбэк)
           const stored = getStoredUser();
-          if (stored) {
-            setUser(stored);
-            setActiveTab(stored.role === 'admin' ? 'employees' : 'profile');
-          } else {
-            clearSession();
-          }
+          if (stored) setUser(stored);
+          else clearSession();
         }
       } finally {
         if (!controller.signal.aborted) setIsChecking(false);
@@ -51,107 +142,34 @@ export default function App() {
 
   const handleAuth = useCallback((nextUser) => {
     setUser(nextUser);
-    setActiveTab(nextUser.role === 'admin' ? 'employees' : 'profile');
   }, []);
 
   const handleLogout = useCallback(() => {
     clearSession();
     setUser(null);
-    setActiveTab('employees');
   }, []);
 
   const handleProfileUpdate = useCallback((nextUser) => {
     setUser(nextUser);
   }, []);
 
-  // ---------- Экраны ----------
-  if (isChecking) {
-    return (
-      <main className="page">
-        <p className="empty-state">⏳ Проверка авторизации…</p>
-      </main>
-    );
-  }
+  if (isChecking) return <AuthCheck />;
 
   if (!user) {
-    return (
-      <main className="page">
-        <AuthPage onAuth={handleAuth} />
-      </main>
-    );
+    return <AuthPage onAuth={handleAuth} />;
   }
 
-  const isAdmin = user.role === 'admin';
-
   return (
-    <main className="page">
-      <div className="topbar">
-        <span className="topbar-brand">Оценка эффективности сотрудников</span>
-        <div className="topbar-user">
-          <span className={`badge ${isAdmin ? 'badge-ok' : 'badge-wait'}`}>
-            {isAdmin ? 'админ' : 'пользователь'} · {user.email}
-          </span>
-          <button type="button" className="btn btn-ghost btn-small" onClick={handleLogout}>
-            Выйти
-          </button>
-        </div>
-      </div>
+    <ToastProvider>
+      <AppShell user={user} onLogout={handleLogout} onProfileUpdate={handleProfileUpdate} />
+    </ToastProvider>
+  );
+}
 
-      {isAdmin && (
-        <nav className="tabs">
-          <button
-            type="button"
-            className={`tab${activeTab === 'employees' ? ' is-active' : ''}`}
-            aria-pressed={activeTab === 'employees'}
-            onClick={() => setActiveTab('employees')}
-          >
-            Сотрудники
-          </button>
-          <button
-            type="button"
-            className={`tab${activeTab === 'profile' ? ' is-active' : ''}`}
-            aria-pressed={activeTab === 'profile'}
-            onClick={() => setActiveTab('profile')}
-          >
-            Профиль
-          </button>
-          <button
-            type="button"
-            className={`tab${activeTab === 'chat' ? ' is-active' : ''}`}
-            aria-pressed={activeTab === 'chat'}
-            onClick={() => setActiveTab('chat')}
-          >
-            Чат
-          </button>
-        </nav>
-      )}
-
-      {!isAdmin && (
-        <nav className="tabs">
-          <button
-            type="button"
-            className={`tab${activeTab === 'profile' ? ' is-active' : ''}`}
-            aria-pressed={activeTab === 'profile'}
-            onClick={() => setActiveTab('profile')}
-          >
-            Профиль
-          </button>
-          <button
-            type="button"
-            className={`tab${activeTab === 'chat' ? ' is-active' : ''}`}
-            aria-pressed={activeTab === 'chat'}
-            onClick={() => setActiveTab('chat')}
-          >
-            Чат
-          </button>
-        </nav>
-      )}
-
-      {activeTab === 'employees' && <EmployeeList />}
-      {activeTab === 'profile' && (
-        <Profile onProfileUpdate={handleProfileUpdate} onUnauthorized={handleLogout} />
-      )}
-      {activeTab === 'chat' && <ChatRoom />}
-    </main>
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoot />
+    </BrowserRouter>
   );
 }

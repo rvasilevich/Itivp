@@ -229,10 +229,10 @@ describe('ChatRoom: отправка сообщений и индикатор «
     await connectAndJoin(socket);
 
     const input = screen.getByLabelText('Текст сообщения');
-    expect(screen.getByRole('button', { name: '➤ Отправить' })).toBeDisabled(); // черновик пуст
+    expect(screen.getByRole('button', { name: 'Отправить' })).toBeDisabled(); // черновик пуст
 
     fireEvent.change(input, { target: { value: 'Моё новое сообщение' } });
-    fireEvent.click(screen.getByRole('button', { name: '➤ Отправить' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить' }));
 
     expect(socket.sent('chat:message')).toHaveLength(1);
     expect(socket.sent('chat:message')[0].payload).toEqual({ text: 'Моё новое сообщение' });
@@ -246,7 +246,7 @@ describe('ChatRoom: отправка сообщений и индикатор «
     socket.responses['chat:message'] = { ok: false, error: 'Сообщение слишком длинное' };
 
     fireEvent.change(screen.getByLabelText('Текст сообщения'), { target: { value: 'Не отправится' } });
-    fireEvent.click(screen.getByRole('button', { name: '➤ Отправить' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить' }));
 
     expect(await screen.findByText(/Сообщение слишком длинное/)).toBeInTheDocument();
     expect(screen.getByLabelText('Текст сообщения')).toHaveValue('Не отправится');

@@ -48,7 +48,7 @@ export default function ChatRoom() {
 
     socket.emit(SOCKET_EVENTS.join, roomId, (response) => {
       if (!response?.ok) {
-        addNotice(`⚠️ ${response?.error || 'Не удалось войти в канал'}`);
+        addNotice(`${response?.error || 'Не удалось войти в канал'}`);
         return;
       }
 
@@ -161,7 +161,7 @@ export default function ChatRoom() {
       setIsSending(false);
 
       if (!response?.ok) {
-        addNotice(`❌ ${response?.error || 'Не удалось отправить сообщение'}`);
+        addNotice(`${response?.error || 'Не удалось отправить сообщение'}`);
         return;
       }
 
@@ -188,7 +188,7 @@ export default function ChatRoom() {
   // ---------- Голосование за сообщение (вложенный массив reactions[]) ----------
   const handleReact = (messageId, emoji) => {
     socketRef.current?.emit(SOCKET_EVENTS.react, { messageId, emoji }, (response) => {
-      if (!response?.ok) addNotice(`⚠️ ${response?.error || 'Голос не учтён'}`);
+      if (!response?.ok) addNotice(`${response?.error || 'Голос не учтён'}`);
     });
   };
 
@@ -201,7 +201,7 @@ export default function ChatRoom() {
 
     socketRef.current?.emit(SOCKET_EVENTS.privateMessage, { toSocketId: dmTarget, text }, (response) => {
       if (!response?.ok) {
-        addNotice(`⚠️ ${response?.error || 'Приватное сообщение не доставлено'}`);
+        addNotice(`${response?.error || 'Приватное сообщение не доставлено'}`);
         return;
       }
 
@@ -222,7 +222,7 @@ export default function ChatRoom() {
   if (status === 'error') {
     return (
       <div className="error-panel" role="alert">
-        <strong>⚠️ Нет соединения с Socket.IO</strong>
+        <strong>Нет соединения с Socket.IO</strong>
         <span>{error}</span>
         <span className="chat-hint">
           Проверьте, что сервер запущен (<code>npm run dev</code> в корне проекта) — он обслуживает
@@ -246,8 +246,12 @@ export default function ChatRoom() {
   // ---------- Разметка чата ----------
   return (
     <div className="chat-app">
-      <section className="chat-sidebar">
-        <h2>📡 Каналы (комнаты)</h2>
+      <section className="panel chat-sidebar">
+        <div className="chat-panel-head">
+          <h2 className="chat-panel-title">Каналы</h2>
+          <span className="chat-panel-meta">{rooms.length}</span>
+        </div>
+
         <ul className="room-list">
           {rooms.map((room) => (
             <li key={room.id}>
@@ -259,19 +263,23 @@ export default function ChatRoom() {
                 <span className="room-title">
                   #{room.id} — {room.title}
                 </span>
-                <span className="room-online">{room.online} онлайн</span>
+                <span className="room-online">{room.online}</span>
               </button>
             </li>
           ))}
         </ul>
 
         {activeRoom && (
-          <button type="button" className="btn btn-ghost btn-small" onClick={handleLeave}>
-            🚪 Выйти из канала
+          <button type="button" className="btn btn-ghost btn-sm chat-leave" onClick={handleLeave}>
+            Выйти из канала
           </button>
         )}
 
-        <h2>👥 Онлайн ({onlineUsers.length})</h2>
+        <div className="chat-panel-head chat-panel-head--spaced">
+          <h2 className="chat-panel-title">Онлайн</h2>
+          <span className="chat-panel-meta">{onlineUsers.length}</span>
+        </div>
+
         <ul className="presence-list" data-testid="presence-list">
           {onlineUsers.map((user) => (
             <li key={user.socketId}>
@@ -279,14 +287,16 @@ export default function ChatRoom() {
                 {user.name}
                 {user.socketId === selfId ? ' (вы)' : ''}
               </span>
-              <span className="badge">{user.room ? `#${user.room}` : 'вне каналов'}</span>
+              <span className="badge badge-neutral">{user.room ? `#${user.room}` : 'вне каналов'}</span>
             </li>
           ))}
         </ul>
 
         <form className="dm-form" onSubmit={handlePrivateSend}>
-          <h2>✉️ Личное сообщение</h2>
-          <select value={dmTarget} onChange={(e) => setDmTarget(e.target.value)}>
+          <div className="chat-panel-head">
+            <h2 className="chat-panel-title">Личное сообщение</h2>
+          </div>
+          <select className="field" value={dmTarget} onChange={(e) => setDmTarget(e.target.value)}>
             <option value="">— кому —</option>
             {others.map((user) => (
               <option key={user.socketId} value={user.socketId}>
@@ -295,32 +305,35 @@ export default function ChatRoom() {
             ))}
           </select>
           <input
+            className="field"
             type="text"
             placeholder="Текст личного сообщения"
             value={dmText}
             onChange={(e) => setDmText(e.target.value)}
           />
-          <button type="submit" className="btn btn-primary btn-small" disabled={!dmTarget || !dmText.trim()}>
+          <button type="submit" className="btn btn-sm" disabled={!dmTarget || !dmText.trim()}>
             Отправить приватно
           </button>
-          <p className="chat-hint">Доставка по socket.id напрямую, минуя комнаты (в БД не сохраняется).</p>
+          <p className="chat-hint">Доставка напрямую по socket.id, минуя комнаты. В БД не сохраняется.</p>
         </form>
       </section>
 
-      <section className="chat-main">
+      <section className="panel chat-main">
         <header className="chat-header">
           <h2>
             {activeRoom ? `#${activeRoom}` : 'Подключение к каналу…'}
-            {status === 'connected' ? ' 🟢' : ' 🟡'}
+            <span className={`connection-state ${status}`}>
+              {status === 'connected' ? 'на связи' : 'подключение'}
+            </span>
           </h2>
-          <span className="badge">{me?.email || 'гость'}</span>
+          <span className="badge badge-neutral">{me?.email || 'гость'}</span>
         </header>
 
         <div className="chat-feed" ref={feedRef} data-testid="chat-feed">
           {messages.length === 0 && <p className="empty-state">Сообщений пока нет — напишите первым.</p>}
           {messages.map((message) => (
             <article key={message.id} className="chat-message" data-testid={`message-${message.id}`}>
-              <header>
+              <header className="chat-message-meta">
                 <strong>{message.authorName}</strong>
                 <time>{new Date(message.createdAt).toLocaleTimeString('ru-RU')}</time>
               </header>
@@ -354,6 +367,7 @@ export default function ChatRoom() {
 
         <form className="chat-form" onSubmit={handleSend}>
           <input
+            className="field"
             type="text"
             placeholder={activeRoom ? `Сообщение в #${activeRoom}…` : 'Войдите в канал'}
             value={draft}
@@ -362,29 +376,34 @@ export default function ChatRoom() {
             aria-label="Текст сообщения"
           />
           <button type="submit" className="btn btn-primary" disabled={!draft.trim() || isSending || !activeRoom}>
-            {isSending ? '⏳' : '➤ Отправить'}
+            {isSending ? 'Отправка…' : 'Отправить'}
           </button>
         </form>
 
         <footer className="app-footer">
-          Socket.IO: <code>{SOCKET_DISPLAY_URL}</code> (тот же сервер, что и REST API{' '}
-          <code>{activeRoom ? `#${activeRoom}` : '—'}</code>). История канала хранится в MongoDB
+          Socket.IO: <code>{SOCKET_DISPLAY_URL}</code> · история канала хранится в MongoDB
           (<code>messages_mongo</code>), голоса — во вложенном массиве <code>reactions[]</code>.
         </footer>
       </section>
 
-      <aside className="chat-notices">
-        <h2>🔔 Уведомления в реальном времени</h2>
-        <ul data-testid="notice-list">
+      <aside className="panel chat-notices">
+        <div className="chat-panel-head">
+          <h2 className="chat-panel-title">События</h2>
+          <span className="chat-panel-meta">{notices.length}</span>
+        </div>
+        <ul className="notice-list" data-testid="notice-list">
           {notices.map((notice, index) => (
             <li key={`${notice.at}-${index}`}>
-              <time>{new Date(notice.at).toLocaleTimeString('ru-RU')}</time> {notice.text}
+              <time>{new Date(notice.at).toLocaleTimeString('ru-RU')}</time>
+              <span>{notice.text}</span>
             </li>
           ))}
         </ul>
 
-        <h2>✉️ Личные сообщения</h2>
-        <ul data-testid="dm-list">
+        <div className="chat-panel-head chat-panel-head--spaced">
+          <h2 className="chat-panel-title">Личные сообщения</h2>
+        </div>
+        <ul className="notice-list" data-testid="dm-list">
           {privateMessages.length === 0 && <li className="chat-hint">Пока пусто.</li>}
           {privateMessages.map((dm) => (
             <li key={dm.id}>
@@ -396,5 +415,3 @@ export default function ChatRoom() {
     </div>
   );
 }
-
-

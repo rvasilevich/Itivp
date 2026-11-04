@@ -71,20 +71,23 @@ describe('App: аутентификация и роли', () => {
     expect(mocks.fetchProfile).not.toHaveBeenCalled();
   });
 
-  it('токен админа → вкладки «Сотрудники»/«Профиль» и список сотрудников', async () => {
+  it('токен админа → боковая навигация, дашборд и список сотрудников', async () => {
     localStorage.setItem('token', 'admin-token');
     mocks.fetchProfile.mockResolvedValue({ data: ADMIN });
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: 'Сотрудники' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Профиль' })).toBeInTheDocument();
-    // Имя есть и в списке, и в карточке «Лучший сотрудник» — ищем внутри списка
-    const list = await screen.findByRole('list');
-    expect(await within(list).findByText('Иван Иванов')).toBeInTheDocument();
+    const employeesLink = await screen.findByRole('link', { name: 'Сотрудники' });
+    expect(screen.getByRole('link', { name: 'Профиль' })).toBeInTheDocument();
+    expect(await screen.findByText('Иван Иванов')).toBeInTheDocument();
     expect(screen.getByText(/админ · admin@example.com/)).toBeInTheDocument();
     expect(mocks.fetchProfile).toHaveBeenCalledWith(
       expect.objectContaining({ signal: expect.anything() }),
     );
+
+    fireEvent.click(employeesLink);
+
+    const table = await screen.findByTestId('employees-table');
+    expect(within(table).getByText('Иван Иванов')).toBeInTheDocument();
   });
 
   it('токен обычного пользователя → только профиль, список сотрудников не запрашивается', async () => {
@@ -94,7 +97,7 @@ describe('App: аутентификация и роли', () => {
 
     expect(await screen.findByRole('heading', { name: /Мой профиль/ })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Email *')).toHaveValue('user@example.com');
-    expect(screen.queryByRole('button', { name: 'Сотрудники' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Сотрудники' })).not.toBeInTheDocument();
     expect(mocks.fetchEmployees).not.toHaveBeenCalled();
     expect(localStorage.getItem('token')).toBe('user-token'); // не разлогинились
   });
