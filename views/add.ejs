@@ -1,0 +1,110 @@
+<%- include('partials/header') %>
+
+<nav class="breadcrumbs" aria-label="Хлебные крошки">
+  <a href="/">Сотрудники</a>
+  <span aria-hidden="true">/</span>
+  <span>Новая оценка</span>
+</nav>
+
+<section class="page-head page-head--compact">
+  <div>
+    <p class="kicker">Новая запись</p>
+    <h1>Оценка эффективности</h1>
+    <p class="page-head__note">
+      Заполните карточку сотрудника. Запись сохранится в памяти сервера
+      и появится в общем реестре.
+    </p>
+  </div>
+</section>
+
+<% if (errors.length > 0) { %>
+  <div class="notice notice--error" role="alert">
+    <strong>Проверьте форму:</strong>
+    <ul>
+      <% errors.forEach((error) => { %>
+        <li><%= error %></li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>
+
+<div class="form-layout">
+  <form class="panel panel--pad form" method="post" action="/add" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="form-grid">
+      <label class="field field--full">
+        <span class="field__label">ФИО сотрудника <em>*</em></span>
+        <input type="text" name="name" value="<%= form.name %>" maxlength="100" autocomplete="name" required>
+        <small>Например: Иванов Иван Иванович</small>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Должность <em>*</em></span>
+        <select name="position" required>
+          <option value="" <% if (!form.position) { %>selected<% } %> disabled>Выберите должность</option>
+          <% positions.forEach((position) => { %>
+            <option value="<%= position %>" <% if (form.position === position) { %>selected<% } %>><%= position %></option>
+          <% }) %>
+        </select>
+        <small>Из существующих записей</small>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Отдел <em>*</em></span>
+        <select name="department" required>
+          <option value="" <% if (!form.department) { %>selected<% } %> disabled>Выберите отдел</option>
+          <% departments.forEach((department) => { %>
+            <option value="<%= department %>" <% if (form.department === department) { %>selected<% } %>><%= department %></option>
+          <% }) %>
+        </select>
+        <small>Из существующих записей</small>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Оценка, 1–10 <em>*</em></span>
+        <div class="range-row">
+          <input id="rating" type="number" name="rating" value="<%= form.rating %>" min="1" max="10" step="0.1" required>
+          <output id="rating-value" for="rating"><%= form.rating %></output>
+        </div>
+        <small>Десятые доли: например, 8.5</small>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Дата оценки <em>*</em></span>
+        <input type="date" name="reviewDate" value="<%= form.reviewDate %>" required>
+      </label>
+
+      <label class="field field--full">
+        <span class="field__label">Электронная почта</span>
+        <input type="email" name="email" value="<%= form.email %>" maxlength="120" autocomplete="email">
+        <small>Необязательное поле</small>
+      </label>
+
+      <label class="field field--full">
+        <span class="field__label">Комментарий руководителя</span>
+        <textarea name="comment" rows="5" maxlength="500" placeholder="Достижения, зоны роста, договорённости"><%= form.comment %></textarea>
+        <small>До 500 символов</small>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Сохранить оценку</button>
+      <a class="button button--quiet" href="/">Отмена</a>
+    </div>
+  </form>
+
+  <aside class="panel panel--pad form-aside">
+    <h2>Как читать оценку</h2>
+    <ul class="hint-list">
+      <li><strong>8–10</strong> — высокая эффективность, сотрудник стабильно превышает ожидания.</li>
+      <li><strong>6–7.9</strong> — уверенный результат, есть понятные зоны роста.</li>
+      <li><strong>1–5.9</strong> — требуется план улучшений и дополнительная поддержка.</li>
+    </ul>
+    <p class="form-aside__note">
+      Должность и отдел выбираются из справочника, который собран из уже добавленных сотрудников.
+    </p>
+  </aside>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,79 @@
+<%- include('partials/header') %>
+
+<nav class="breadcrumbs" aria-label="Хлебные крошки">
+  <a href="/">Сотрудники</a>
+  <span aria-hidden="true">/</span>
+  <span><%= employee.name %></span>
+</nav>
+
+<section class="page-head page-head--compact">
+  <div>
+    <p class="kicker">Карточка сотрудника</p>
+    <h1><%= employee.name %></h1>
+    <p class="page-head__note"><%= employee.position %> · <%= employee.department %></p>
+  </div>
+  <div class="page-head__actions">
+    <% if (currentUser.role === 'admin') { %>
+      <a class="button" href="/add">Добавить оценку</a>
+    <% } %>
+    <a class="button button--quiet" href="/">К списку</a>
+  </div>
+</section>
+
+<section class="detail-grid">
+  <article class="panel panel--pad">
+    <div class="panel__title-row">
+      <h2>Сведения</h2>
+      <span class="panel__meta">ID <%= employee.id %></span>
+    </div>
+
+    <dl class="facts">
+      <div>
+        <dt>Электронная почта</dt>
+        <dd>
+          <% if (employee.email) { %>
+            <a href="mailto:<%= employee.email %>"><%= employee.email %></a>
+          <% } else { %>
+            <span class="muted">Не указана</span>
+          <% } %>
+        </dd>
+      </div>
+      <div>
+        <dt>Дата оценки</dt>
+        <dd class="num"><%= formatDate(employee.reviewDate) %></dd>
+      </div>
+      <div>
+        <dt>Отдел</dt>
+        <dd><%= employee.department %></dd>
+      </div>
+      <div>
+        <dt>Должность</dt>
+        <dd><%= employee.position %></dd>
+      </div>
+    </dl>
+
+    <section class="comment-block">
+      <h2>Комментарий руководителя</h2>
+      <p><%= employee.comment || 'Комментарий не добавлен.' %></p>
+    </section>
+
+    <div class="form-actions">
+      <a class="button button--quiet" href="/">← Ко всем сотрудникам</a>
+    </div>
+  </article>
+
+  <aside class="score-panel score-panel--<%= ratingTone(employee.rating) %>">
+    <p class="kicker">Итоговая оценка</p>
+    <div class="score-panel__value">
+      <strong><%= formatRating(employee.rating) %></strong>
+      <span>из 10</span>
+    </div>
+    <progress class="meter" max="10" value="<%= employee.rating %>" aria-label="Оценка эффективности">
+      <%= formatRating(employee.rating) %> из 10
+    </progress>
+    <p class="score-panel__label"><%= ratingLabel(employee.rating) %></p>
+    <p class="score-panel__hint">Оценка выставлена <%= formatDate(employee.reviewDate) %>.</p>
+  </aside>
+</section>
+
+<%- include('partials/footer') %>

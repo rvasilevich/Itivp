@@ -1,0 +1,50 @@
+<%- include('partials/header') %>
+
+<section class="page-head page-head--compact">
+  <div>
+    <p class="kicker">Доступ</p>
+    <h1>Вход в систему</h1>
+    <p class="page-head__note">
+      В учебном проекте авторизация имитируется: пароль не запрашивается,
+      сервер создаёт сессию в памяти.
+    </p>
+  </div>
+</section>
+
+<section class="auth-layout">
+  <article class="panel panel--pad auth-card">
+    <% if (currentUser.role === 'admin') { %>
+      <div class="notice notice--success" role="status">
+        Вы вошли как <strong><%= currentUser.name %></strong>.
+      </div>
+      <p class="muted">Доступны добавление оценок и выход из сессии.</p>
+      <div class="form-actions form-actions--flat">
+        <a class="button" href="/add">Добавить оценку</a>
+        <%- include('partials/logout-button') %>
+      </div>
+    <% } else { %>
+      <p class="lead">
+        Нажмите кнопку ниже, чтобы открыть демонстрационную сессию руководителя
+        и вернуться к работе с реестром.
+      </p>
+      <div class="form-actions form-actions--flat">
+        <a class="button" href="<%= loginHref %>">Войти как руководитель</a>
+        <a class="button button--quiet" href="/">Продолжить как гость</a>
+      </div>
+    <% } %>
+  </article>
+
+  <aside class="panel panel--pad auth-aside">
+    <h2>Права доступа</h2>
+    <ul class="check-list">
+      <li><strong>Гость</strong> — просмотр реестра и карточек сотрудников.</li>
+      <li><strong>Руководитель</strong> — добавление новых оценок и выход из сессии.</li>
+    </ul>
+    <p class="form-aside__note">
+      Сессия хранится в памяти сервера и действует один час. После перезапуска
+      приложения потребуется войти снова.
+    </p>
+  </aside>
+</section>
+
+<%- include('partials/footer') %>

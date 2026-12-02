@@ -1,0 +1,19 @@
+{
+  "name": "itivp-pz21",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ПЗ №1: middleware Express.js и шаблонизатор EJS. Оценка эффективности сотрудников.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check:security": "node scripts/security-check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^5.2.1"
+  }
+}

@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+
+<section class="error-panel">
+  <p class="kicker">Ошибка <%= status %></p>
+  <p class="error-code"><%= status %></p>
+  <h1><%= title %></h1>
+  <p class="lead"><%= message %></p>
+  <div class="form-actions form-actions--flat">
+    <a class="button" href="/">На главную</a>
+    <% if (currentUser.role !== 'admin') { %>
+      <a class="button button--quiet" href="/login">Войти</a>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

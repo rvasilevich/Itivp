@@ -1,0 +1,104 @@
+<%- include('partials/header') %>
+
+<section class="page-head">
+  <div>
+    <p class="kicker">Реестр</p>
+    <h1>Сотрудники</h1>
+    <p class="page-head__note">
+      Последние оценки эффективности. Список отсортирован по времени добавления,
+      новые записи появляются сверху.
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <% if (currentUser.role === 'admin') { %>
+      <a class="button" href="/add">Добавить оценку</a>
+    <% } else { %>
+      <a class="button" href="/login?next=%2Fadd">Войти, чтобы добавить</a>
+    <% } %>
+  </div>
+</section>
+
+<% if (addedEmployee) { %>
+  <div class="notice notice--success" role="status">
+    Оценка для <strong><%= addedEmployee.name %></strong> добавлена.
+    <a href="/item/<%= addedEmployee.id %>">Открыть карточку</a>
+  </div>
+<% } %>
+
+<section class="summary" aria-label="Сводная статистика">
+  <div class="summary__item">
+    <span class="summary__label">Сотрудников</span>
+    <strong class="summary__value"><%= stats.total %></strong>
+  </div>
+  <div class="summary__item">
+    <span class="summary__label">Средняя оценка</span>
+    <strong class="summary__value"><%= stats.average %></strong>
+  </div>
+  <div class="summary__item">
+    <span class="summary__label">Отделов</span>
+    <strong class="summary__value"><%= stats.departments %></strong>
+  </div>
+  <div class="summary__item">
+    <span class="summary__label">Высокие оценки</span>
+    <strong class="summary__value"><%= stats.highCount %></strong>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel__head">
+    <div>
+      <h2>Последние оценки</h2>
+      <p>Таблица показывает актуальные данные из памяти сервера.</p>
+    </div>
+    <span class="panel__meta"><%= employees.length %> записей</span>
+  </div>
+
+  <% if (employees.length === 0) { %>
+    <div class="empty-state">
+      <h3>Пока нет ни одной оценки</h3>
+      <p>Добавьте первую запись, чтобы она появилась в реестре.</p>
+      <a class="button" href="/add">Добавить оценку</a>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Сотрудник</th>
+            <th scope="col">Должность</th>
+            <th scope="col">Отдел</th>
+            <th scope="col">Оценка</th>
+            <th scope="col">Дата</th>
+            <th scope="col"><span class="sr-only">Действия</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% employees.forEach((employee) => { %>
+            <tr>
+              <td>
+                <a class="person-link" href="/item/<%= employee.id %>"><%= employee.name %></a>
+                <% if (employee.email) { %>
+                  <span class="person-email"><%= employee.email %></span>
+                <% } %>
+              </td>
+              <td><%= employee.position %></td>
+              <td><%= employee.department %></td>
+              <td>
+                <span class="score score--<%= ratingTone(employee.rating) %>">
+                  <span class="score__dot" aria-hidden="true"></span>
+                  <span class="num"><%= formatRating(employee.rating) %></span>
+                </span>
+              </td>
+              <td class="num"><%= formatDate(employee.reviewDate) %></td>
+              <td class="cell-action">
+                <a class="row-link" href="/item/<%= employee.id %>">Открыть</a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+
+<section class="error-panel">
+  <p class="kicker">Ошибка 404</p>
+  <p class="error-code">404</p>
+  <h1>Страница не найдена</h1>
+  <p class="lead"><%= message %></p>
+  <% if (typeof path !== 'undefined' && path) { %>
+    <p class="error-path">Запрошенный адрес: <code><%= path %></code></p>
+  <% } %>
+  <div class="form-actions form-actions--flat">
+    <a class="button" href="/">На главную</a>
+    <a class="button button--quiet" href="/item/1">Пример карточки</a>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

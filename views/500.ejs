@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+
+<section class="error-panel">
+  <p class="kicker">Ошибка 500</p>
+  <p class="error-code">500</p>
+  <h1>Внутренняя ошибка сервера</h1>
+  <p class="lead"><%= message %></p>
+  <% if (details) { %>
+    <div class="error-details">
+      <strong>Технические подробности (режим отладки):</strong>
+      <pre><%= details %></pre>
+    </div>
+  <% } %>
+  <div class="form-actions form-actions--flat">
+    <a class="button" href="/">На главную</a>
+    <button class="button button--quiet" type="button" data-reload>Повторить запрос</button>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

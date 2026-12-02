@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Штат — внутренний реестр оценки эффективности сотрудников">
+  <meta name="theme-color" content="#1d2a24">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title><%= title %> — <%= appName %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js" defer></script>
+</head>
+<body>
+  <%
+    const activePath = typeof currentPath === 'string' ? currentPath : '';
+    const isEmployees = activePath === '/' || activePath.startsWith('/item/');
+    const isAdd = activePath === '/add';
+    const isLogin = activePath === '/login';
+  %>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Штат, на главную">
+        <span class="brand__mark" aria-hidden="true">Ш</span>
+        <span class="brand__text">
+          <strong><%= appName %></strong>
+          <small>оценка эффективности</small>
+        </span>
+      </a>
+
+      <nav class="side-nav" aria-label="Разделы">
+        <a class="side-nav__link <%= isEmployees ? 'is-active' : '' %>" href="/">
+          <span>Сотрудники</span>
+          <span class="side-nav__count"><%= employeeCount %></span>
+        </a>
+        <% if (currentUser.role === 'admin') { %>
+          <a class="side-nav__link <%= isAdd ? 'is-active' : '' %>" href="/add">
+            <span>Новая оценка</span>
+            <span class="side-nav__plus" aria-hidden="true">+</span>
+          </a>
+        <% } else { %>
+          <a class="side-nav__link <%= isLogin ? 'is-active' : '' %>" href="/login">
+            <span>Вход для руководителя</span>
+          </a>
+        <% } %>
+      </nav>
+
+      <div class="sidebar__note">
+        <span class="sidebar__note-label">Демо-режим</span>
+        <p>Данные хранятся в памяти и сбрасываются при перезапуске сервера.</p>
+      </div>
+
+      <div class="sidebar__user">
+        <span class="avatar avatar--small" aria-hidden="true"><%= currentUser.name.charAt(0) %></span>
+        <span class="sidebar__user-copy">
+          <strong><%= currentUser.name %></strong>
+          <small><%= currentUser.role === 'admin' ? 'руководитель' : 'только просмотр' %></small>
+        </span>
+        <% if (currentUser.role === 'admin') { %>
+          <%- include('logout-button') %>
+        <% } else { %>
+          <a class="button button--quiet button--small" href="/login">Войти</a>
+        <% } %>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar__trail">
+          <span><%= appName %></span>
+          <span class="topbar__sep" aria-hidden="true">/</span>
+          <strong><%= title %></strong>
+        </div>
+        <div class="topbar__status">
+          <span class="status-dot" aria-hidden="true"></span>
+          локальные данные
+        </div>
+      </header>
+
+      <main class="content">
